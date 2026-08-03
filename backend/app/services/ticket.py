@@ -3,12 +3,11 @@ from dataclasses import dataclass
 
 from app.domain.enums import TicketPriority, TicketStatus
 from app.domain.exceptions import (
-    InvalidStatusTransitionError,
     InvalidTicketDataError,
     TicketNotFoundError,
     UserUnavailableError,
 )
-from app.domain.transitions import ALLOWED_STATUS_TRANSITIONS
+from app.domain.transitions import DEFAULT_TICKET_STATUS_MACHINE, TicketStatusMachine
 from app.models.ticket import Ticket
 from app.models.user import User
 from app.repositories.contracts import UnitOfWork
@@ -43,8 +42,13 @@ class UpdateTicketCommand:
 class TicketService:
     """Execute ticket use cases independently of HTTP and SQLAlchemy queries."""
 
-    def __init__(self, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        unit_of_work: UnitOfWork,
+        status_machine: TicketStatusMachine | None = None,
+    ) -> None:
         self._unit_of_work = unit_of_work
+        self._status_machine = status_machine or DEFAULT_TICKET_STATUS_MACHINE
 
     def get_ticket(self, ticket_id: uuid.UUID) -> Ticket:
         return self._require_ticket(ticket_id)
@@ -132,17 +136,13 @@ class TicketService:
         if not isinstance(requested_status, TicketStatus):
             raise InvalidTicketDataError("status", "must be a supported ticket status")
 
-        allowed_statuses = ALLOWED_STATUS_TRANSITIONS[ticket.status]
-        if requested_status not in allowed_statuses:
-            raise InvalidStatusTransitionError(
-                current_status=ticket.status,
-                requested_status=requested_status,
-                allowed_statuses=allowed_statuses,
-            )
-
-        ticket.status = requested_status
+        ticket.status = self._status_machine.transition(ticket.status, requested_status)
         self._commit()
         return ticket
+
+    def allowed_status_transitions(self, ticket_id: uuid.UUID) -> frozenset[TicketStatus]:
+        ticket = self._require_ticket(ticket_id)
+        return self._status_machine.allowed_from(ticket.status)
 
     def _require_ticket(self, ticket_id: uuid.UUID) -> Ticket:
         ticket_id = self._require_uuid(ticket_id, "ticket_id")

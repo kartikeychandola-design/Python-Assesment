@@ -271,6 +271,19 @@ def test_invalid_status_transitions_are_rejected(
     assert unit_of_work.commit_count == 0
 
 
+def test_allowed_status_transitions_expose_next_steps() -> None:
+    creator = make_user()
+    ticket = make_ticket(creator, status=TicketStatus.IN_PROGRESS)
+    service = TicketService(FakeUnitOfWork(users=[creator], tickets=[ticket]))
+
+    assert service.allowed_status_transitions(ticket.id) == frozenset(
+        {
+            TicketStatus.RESOLVED,
+            TicketStatus.CANCELLED,
+        }
+    )
+
+
 def test_missing_ticket_raises_domain_error() -> None:
     service = TicketService(FakeUnitOfWork(users=[]))
 
