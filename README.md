@@ -78,6 +78,11 @@ ruff format --check .
 pytest
 ```
 
+Lifecycle integration tests under `tests/integration/` require a reachable PostgreSQL
+database matching `DATABASE_URL` (see `.env.example`). They create and reset schema
+tables for the test run and verify valid transitions persist while invalid ones return
+`409` without changing stored status.
+
 ## Frontend
 
 The frontend currently includes the ticket list and detail pages. List supports
