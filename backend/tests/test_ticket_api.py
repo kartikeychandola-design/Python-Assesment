@@ -93,6 +93,30 @@ def test_create_ticket_requires_acting_user_header(
     )
 
     assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
+    assert response.json()["error"]["details"]["fields"]
+    service.create_ticket.assert_not_called()
+
+
+def test_request_validation_uses_error_envelope(
+    client: TestClient,
+    service: Mock,
+) -> None:
+    response = client.post(
+        "/api/v1/tickets",
+        headers={"X-Acting-User-Id": str(uuid.uuid4())},
+        json={
+            "title": "",
+            "description": "Description",
+            "priority": "urgent",
+        },
+    )
+
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert body["error"]["message"] == "Request validation failed"
+    assert "fields" in body["error"]["details"]
     service.create_ticket.assert_not_called()
 
 
@@ -182,12 +206,16 @@ def test_invalid_transition_returns_stable_conflict_error(
     )
 
     assert response.status_code == 409
-    assert response.json()["detail"] == {
-        "code": "invalid_status_transition",
-        "message": "Cannot transition ticket from open to closed",
-        "current_status": "open",
-        "requested_status": "closed",
-        "allowed_statuses": ["cancelled", "in_progress"],
+    assert response.json() == {
+        "error": {
+            "code": "invalid_status_transition",
+            "message": "Cannot transition ticket from open to closed",
+            "details": {
+                "current_status": "open",
+                "requested_status": "closed",
+                "allowed_statuses": ["cancelled", "in_progress"],
+            },
+        }
     }
 
 
@@ -201,7 +229,13 @@ def test_missing_ticket_returns_not_found(
     response = client.get(f"/api/v1/tickets/{ticket_id}")
 
     assert response.status_code == 404
-    assert response.json()["detail"]["code"] == "ticket_not_found"
+    assert response.json() == {
+        "error": {
+            "code": "ticket_not_found",
+            "message": f"Ticket {ticket_id} was not found",
+            "details": {"ticket_id": str(ticket_id)},
+        }
+    }
 
 
 def test_allowed_transitions_are_sorted_for_frontend(
