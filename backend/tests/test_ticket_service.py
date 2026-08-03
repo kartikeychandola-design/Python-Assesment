@@ -12,15 +12,26 @@ from app.domain.exceptions import (
 from app.domain.transitions import ALLOWED_STATUS_TRANSITIONS
 from app.models.ticket import Ticket
 from app.models.user import User
-from app.services.ticket import CreateTicketCommand, TicketService, UpdateTicketCommand
+from app.repositories.contracts import TicketListCriteria
+from app.services.ticket import (
+    CreateTicketCommand,
+    ListTicketsQuery,
+    TicketService,
+    UpdateTicketCommand,
+)
 
 
 class FakeTicketRepository:
     def __init__(self, tickets: list[Ticket] | None = None) -> None:
         self.items = {ticket.id: ticket for ticket in tickets or []}
+        self.last_criteria: TicketListCriteria | None = None
 
     def get_by_id(self, ticket_id: uuid.UUID) -> Ticket | None:
         return self.items.get(ticket_id)
+
+    def list(self, criteria: TicketListCriteria) -> list[Ticket]:
+        self.last_criteria = criteria
+        return list(self.items.values())
 
     def add(self, ticket: Ticket) -> None:
         self.items[ticket.id] = ticket
@@ -78,6 +89,46 @@ def make_ticket(creator: User, *, status: TicketStatus = TicketStatus.OPEN) -> T
         assigned_to_id=None,
         version=1,
     )
+
+
+def test_list_tickets_passes_validated_criteria_to_repository() -> None:
+    creator = make_user()
+    ticket = make_ticket(creator)
+    unit_of_work = FakeUnitOfWork(users=[creator], tickets=[ticket])
+
+    result = TicketService(unit_of_work).list_tickets(
+        ListTicketsQuery(
+            status=TicketStatus.OPEN,
+            priority=TicketPriority.MEDIUM,
+            created_by_id=creator.id,
+            search="  access  ",
+            limit=10,
+            offset=5,
+        )
+    )
+
+    assert result == [ticket]
+    assert unit_of_work.tickets.last_criteria == TicketListCriteria(
+        status=TicketStatus.OPEN,
+        priority=TicketPriority.MEDIUM,
+        created_by_id=creator.id,
+        search="access",
+        limit=10,
+        offset=5,
+    )
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        ListTicketsQuery(limit=0),
+        ListTicketsQuery(limit=101),
+        ListTicketsQuery(offset=-1),
+    ],
+)
+def test_list_tickets_rejects_invalid_pagination(query: ListTicketsQuery) -> None:
+    with pytest.raises(InvalidTicketDataError):
+        TicketService(FakeUnitOfWork(users=[])).list_tickets(query)
 
 
 def test_create_ticket_normalizes_data_and_commits() -> None:

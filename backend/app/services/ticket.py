@@ -10,7 +10,7 @@ from app.domain.exceptions import (
 from app.domain.transitions import DEFAULT_TICKET_STATUS_MACHINE, TicketStatusMachine
 from app.models.ticket import Ticket
 from app.models.user import User
-from app.repositories.contracts import UnitOfWork
+from app.repositories.contracts import TicketListCriteria, UnitOfWork
 
 
 class _UnsetType:
@@ -39,6 +39,17 @@ class UpdateTicketCommand:
     assigned_to_id: uuid.UUID | None | _UnsetType = UNSET
 
 
+@dataclass(frozen=True, slots=True)
+class ListTicketsQuery:
+    status: TicketStatus | None = None
+    priority: TicketPriority | None = None
+    assigned_to_id: uuid.UUID | None = None
+    created_by_id: uuid.UUID | None = None
+    search: str | None = None
+    limit: int = 20
+    offset: int = 0
+
+
 class TicketService:
     """Execute ticket use cases independently of HTTP and SQLAlchemy queries."""
 
@@ -52,6 +63,33 @@ class TicketService:
 
     def get_ticket(self, ticket_id: uuid.UUID) -> Ticket:
         return self._require_ticket(ticket_id)
+
+    def list_tickets(self, query: ListTicketsQuery) -> list[Ticket]:
+        if not 1 <= query.limit <= 100:
+            raise InvalidTicketDataError("limit", "must be between 1 and 100")
+        if query.offset < 0:
+            raise InvalidTicketDataError("offset", "must be zero or greater")
+
+        assigned_to_id = query.assigned_to_id
+        if assigned_to_id is not None:
+            assigned_to_id = self._require_uuid(assigned_to_id, "assigned_to_id")
+
+        created_by_id = query.created_by_id
+        if created_by_id is not None:
+            created_by_id = self._require_uuid(created_by_id, "created_by_id")
+
+        search = query.search.strip() if query.search else None
+        return self._unit_of_work.tickets.list(
+            TicketListCriteria(
+                status=query.status,
+                priority=query.priority,
+                assigned_to_id=assigned_to_id,
+                created_by_id=created_by_id,
+                search=search,
+                limit=query.limit,
+                offset=query.offset,
+            )
+        )
 
     def create_ticket(self, command: CreateTicketCommand) -> Ticket:
         title = self._normalize_required_text(command.title, "title", maximum_length=200)
