@@ -78,6 +78,8 @@ Optional: [`uv`](https://github.com/astral-sh/uv) can sync the backend lockfile 
 
 ```text
 .
+├── artifacts/
+│   └── adr/                 # Architecture Decision Records (why, not just what)
 ├── backend/                 # FastAPI application + tests
 │   ├── app/
 │   │   ├── api/             # routes, deps, error mapping
@@ -231,6 +233,10 @@ FastAPI routes + Pydantic schemas
   → repositories / unit of work
   → PostgreSQL
 ```
+
+For the **reasoning and trade-offs** behind these choices (layering, status
+isolation, acting-user header, error envelope, enums, UUIDs/versioning, testing,
+and deferred Alembic/auth), see [`artifacts/adr/`](artifacts/adr/README.md).
 
 Rules of thumb:
 
