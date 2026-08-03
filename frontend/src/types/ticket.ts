@@ -35,3 +35,15 @@ export interface TicketListParams {
   limit?: number
   offset?: number
 }
+
+export interface TicketUpdateInput {
+  title?: string
+  description?: string
+  priority?: TicketPriority
+  assigned_to_id?: string | null
+}
+
+export interface AllowedTransitionsResponse {
+  current_status: TicketStatus
+  allowed_statuses: TicketStatus[]
+}

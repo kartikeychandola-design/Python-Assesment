@@ -1,5 +1,5 @@
-import { TicketListPage } from './features/tickets/TicketListPage'
+import { AppRouter } from './routes/AppRouter'
 
 export default function App() {
-  return <TicketListPage />
+  return <AppRouter />
 }

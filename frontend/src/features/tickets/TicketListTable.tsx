@@ -2,6 +2,7 @@ import {
   TICKET_PRIORITY_LABELS,
   TICKET_STATUS_LABELS,
 } from '../../constants/ticket'
+import { navigate } from '../../routes/navigation'
 import type { Ticket } from '../../types/ticket'
 
 interface TicketListTableProps {
@@ -35,8 +36,16 @@ export function TicketListTable({ tickets }: TicketListTableProps) {
           {tickets.map((ticket) => (
             <tr key={ticket.id}>
               <td>
-                <div className="ticket-title">{ticket.title}</div>
-                <div className="ticket-id">{ticket.id}</div>
+                <button
+                  type="button"
+                  className="ticket-link"
+                  onClick={() =>
+                    navigate({ name: 'ticket-detail', ticketId: ticket.id })
+                  }
+                >
+                  <span className="ticket-title">{ticket.title}</span>
+                  <span className="ticket-id">{ticket.id}</span>
+                </button>
               </td>
               <td>
                 <span className={`status-pill status-pill--${ticket.status}`}>

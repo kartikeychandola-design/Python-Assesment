@@ -1,5 +1,12 @@
 import { apiRequest } from './client'
-import type { TicketListParams, TicketListResponse } from '../types/ticket'
+import type {
+  AllowedTransitionsResponse,
+  Ticket,
+  TicketListParams,
+  TicketListResponse,
+  TicketStatus,
+  TicketUpdateInput,
+} from '../types/ticket'
 
 export function listTickets(params: TicketListParams = {}): Promise<TicketListResponse> {
   const searchParams = new URLSearchParams()
@@ -14,4 +21,33 @@ export function listTickets(params: TicketListParams = {}): Promise<TicketListRe
 
   const query = searchParams.toString()
   return apiRequest<TicketListResponse>(`/tickets${query ? `?${query}` : ''}`)
+}
+
+export function getTicket(ticketId: string): Promise<Ticket> {
+  return apiRequest<Ticket>(`/tickets/${ticketId}`)
+}
+
+export function updateTicket(ticketId: string, input: TicketUpdateInput): Promise<Ticket> {
+  return apiRequest<Ticket>(`/tickets/${ticketId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export function transitionTicketStatus(
+  ticketId: string,
+  status: TicketStatus,
+): Promise<Ticket> {
+  return apiRequest<Ticket>(`/tickets/${ticketId}/status`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
+  })
+}
+
+export function getAllowedTransitions(
+  ticketId: string,
+): Promise<AllowedTransitionsResponse> {
+  return apiRequest<AllowedTransitionsResponse>(
+    `/tickets/${ticketId}/allowed-transitions`,
+  )
 }

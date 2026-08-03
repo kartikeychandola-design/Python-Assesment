@@ -80,8 +80,10 @@ pytest
 
 ## Frontend
 
-The frontend currently includes the ticket list page with filters, loading/error states,
-and offset pagination. Vite proxies `/api` to the local FastAPI server during development.
+The frontend currently includes the ticket list and detail pages. List supports
+filters, loading/error states, and offset pagination. Detail supports field updates
+and lifecycle transitions through reusable feature components. Vite proxies `/api`
+to the local FastAPI server during development.
 
 ```bash
 cd frontend
