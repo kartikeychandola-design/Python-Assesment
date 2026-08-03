@@ -11,15 +11,17 @@ The current backend foundation provides:
 - centralized logging
 - a lazily initialized SQLAlchemy engine and request-scoped sessions
 - API liveness and database-readiness endpoints
+- ticket REST endpoints with a stable `{ error: { code, message, details } }` envelope
 - pinned runtime and development dependencies
 
-Schema migrations and business features will be added in later increments. The application
+Schema migrations and seed execution will be added in later increments. The application
 does not create database tables automatically.
 
 ### Prerequisites
 
 - Python 3.12+
 - PostgreSQL
+- Node.js 22+
 
 ### Local setup
 
@@ -74,4 +76,25 @@ From `backend/` with the virtual environment active:
 ruff check .
 ruff format --check .
 pytest
+```
+
+## Frontend
+
+The frontend currently includes the ticket list page with filters, loading/error states,
+and offset pagination. Vite proxies `/api` to the local FastAPI server during development.
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`.
+
+Validate with:
+
+```bash
+npm run build
+npm run lint
 ```

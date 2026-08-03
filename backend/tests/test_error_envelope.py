@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm.exc import StaleDataError
@@ -10,7 +12,6 @@ from app.domain.exceptions import (
     TicketNotFoundError,
     UserUnavailableError,
 )
-import uuid
 
 
 def create_error_app() -> FastAPI:
@@ -43,10 +44,6 @@ def create_error_app() -> FastAPI:
     @application.get("/raise/stale")
     def raise_stale() -> None:
         raise StaleDataError()
-
-    @application.post("/validate")
-    def validate_payload(payload: dict[str, str]) -> dict[str, str]:
-        return payload
 
     return application
 
