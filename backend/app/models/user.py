@@ -1,11 +1,15 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, Enum, Index, String, func, true
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.domain.enums import UserRole
+
+if TYPE_CHECKING:
+    from app.models.ticket import Ticket
 
 
 class User(Base):
@@ -43,6 +47,19 @@ class User(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+
+    created_tickets: Mapped[list["Ticket"]] = relationship(
+        back_populates="creator",
+        foreign_keys="Ticket.created_by_id",
+        lazy="raise",
+        passive_deletes=True,
+    )
+    assigned_tickets: Mapped[list["Ticket"]] = relationship(
+        back_populates="assignee",
+        foreign_keys="Ticket.assigned_to_id",
+        lazy="raise",
+        passive_deletes=True,
     )
 
     __table_args__ = (
