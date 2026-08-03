@@ -36,6 +36,22 @@ cp .env.example .env
 Update `DATABASE_URL` in `.env` to reference an existing local PostgreSQL database and
 non-production credentials.
 
+### Configuration
+
+Configuration has one typed definition in `backend/app/core/config.py`. Values use the
+following precedence:
+
+1. Settings passed explicitly by tests or application composition
+2. Process environment variables
+3. Local `.env` values
+4. Safe code defaults for non-sensitive settings
+
+`DATABASE_URL` has no code default and must be supplied. The local `.env` file is ignored by
+Git; deployment environments should inject values through their configuration or secret
+management service instead of shipping an environment file. Settings are validated once,
+cached, and immutable for the lifetime of the process. Sensitive database connection details
+are masked in settings representations and must not be logged.
+
 ### Run the API
 
 ```bash
