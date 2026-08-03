@@ -21,7 +21,9 @@ def test_user_model_has_expected_required_fields() -> None:
 
 
 def test_user_email_index_is_case_insensitive_and_unique() -> None:
-    email_index = next(index for index in User.__table__.indexes if index.name == "uq_users_email_lower")
+    email_index = next(
+        index for index in User.__table__.indexes if index.name == "uq_users_email_lower"
+    )
     expression = str(email_index.expressions[0].compile(dialect=postgresql.dialect()))
 
     assert email_index.unique
