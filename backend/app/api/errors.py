@@ -92,9 +92,7 @@ def _invalid_transition(_: Request, error: Exception) -> JSONResponse:
         details={
             "current_status": domain_error.current_status.value,
             "requested_status": domain_error.requested_status.value,
-            "allowed_statuses": sorted(
-                status.value for status in domain_error.allowed_statuses
-            ),
+            "allowed_statuses": sorted(status.value for status in domain_error.allowed_statuses),
         },
     )
 
