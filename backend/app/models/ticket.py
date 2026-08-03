@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -76,7 +77,7 @@ class Ticket(Base):
     version: Mapped[int] = mapped_column(
         Integer,
         default=1,
-        server_default="1",
+        server_default=text("1"),
         nullable=False,
     )
 

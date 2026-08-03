@@ -1,6 +1,8 @@
 import uuid
 
 from sqlalchemy import CheckConstraint, inspect
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.schema import CreateTable
 
 from app.domain.enums import TicketPriority, TicketStatus
 from app.models import Ticket
@@ -77,6 +79,12 @@ def test_ticket_relationships_require_explicit_loading() -> None:
 
 def test_ticket_uses_optimistic_versioning() -> None:
     assert inspect(Ticket).version_id_col is Ticket.__table__.columns.version
+
+
+def test_ticket_uses_numeric_database_version_default() -> None:
+    ddl = str(CreateTable(Ticket.__table__).compile(dialect=postgresql.dialect()))
+
+    assert "version INTEGER DEFAULT 1 NOT NULL" in ddl
 
 
 def test_ticket_accepts_domain_values() -> None:
