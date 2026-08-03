@@ -9,6 +9,7 @@ from app.db.base import Base
 from app.domain.enums import UserRole
 
 if TYPE_CHECKING:
+    from app.models.comment import Comment
     from app.models.ticket import Ticket
 
 
@@ -58,6 +59,11 @@ class User(Base):
     assigned_tickets: Mapped[list["Ticket"]] = relationship(
         back_populates="assignee",
         foreign_keys="Ticket.assigned_to_id",
+        lazy="raise",
+        passive_deletes=True,
+    )
+    created_comments: Mapped[list["Comment"]] = relationship(
+        back_populates="creator",
         lazy="raise",
         passive_deletes=True,
     )

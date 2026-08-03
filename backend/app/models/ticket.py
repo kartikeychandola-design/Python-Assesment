@@ -20,6 +20,7 @@ from app.db.base import Base
 from app.domain.enums import TicketPriority, TicketStatus
 
 if TYPE_CHECKING:
+    from app.models.comment import Comment
     from app.models.user import User
 
 
@@ -90,6 +91,12 @@ class Ticket(Base):
         back_populates="assigned_tickets",
         foreign_keys=[assigned_to_id],
         lazy="raise",
+    )
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="ticket",
+        lazy="raise",
+        passive_deletes=True,
+        order_by="(Comment.created_at, Comment.id)",
     )
 
     __table_args__ = (
